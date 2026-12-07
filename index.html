@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#ffffff">
+<title>SINDO Tube - Global 50/50 Video Platform</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  :root{--bg:#ffffff;--surface:#f4f4f5;--card:#ffffff;--border:#e5e7eb;--text:#0f0f0f;--muted:#606060;--red:#ff0033;--blue:#065fd4;--green:#16a34a;--green-bright:#22c55e}
+  body.dark{--bg:#0f0f0f;--surface:#212121;--card:#181818;--border:#303030;--text:#f1f1f1;--muted:#aaaaaa;--blue:#3ea6ff}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:Roboto,Arial,sans-serif;min-height:100vh;padding-bottom:70px;transition:background .2s,color .2s}
+  button,input,textarea,select{font-family:inherit;color:var(--text)}
+  button{cursor:pointer}
+
+  header{position:sticky;top:0;z-index:30;background:var(--bg);padding:10px 14px 6px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .logo{display:flex;align-items:center;gap:6px;font-weight:800;font-size:1.25rem;letter-spacing:-0.6px;cursor:pointer;user-select:none}
+  .play-icon{background:var(--red);color:#fff;width:32px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:11px}
+  .head-icons{display:flex;align-items:center;gap:14px}
+  .icon-btn{background:none;border:none;font-size:20px;position:relative;padding:2px}
+  .notif-badge{position:absolute;top:-4px;right:-7px;background:var(--red);color:#fff;font-size:10px;font-weight:700;padding:1px 5px;border-radius:999px;display:none}
+
+  .search-drawer{display:none;padding:6px 14px 10px;background:var(--bg);border-bottom:1px solid var(--border);gap:6px}
+  .search-drawer.open{display:flex}
+  .search-drawer input{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:8px 14px;outline:none;font-size:14px}
+
+  .top-tabs{position:sticky;top:46px;z-index:25;background:var(--bg);border-bottom:1px solid var(--border);display:flex;justify-content:space-around;padding:0 6px}
+  .top-tab{background:none;border:none;border-bottom:2.5px solid transparent;padding:10px 8px;font-size:14px;font-weight:600;color:var(--muted)}
+  .top-tab.active{color:var(--text);border-bottom-color:var(--red)}
+
+  main{max-width:960px;margin:0 auto;padding:12px}
+  .page{display:none}.page.active{display:block}
+  .chips{display:flex;gap:7px;overflow-x:auto;padding-bottom:10px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:6px 11px;font-size:12.5px;white-space:nowrap}
+  .chip.active{background:var(--text);color:var(--bg);font-weight:600}
+
+  .shelf-head{display:flex;align-items:center;gap:8px;font-weight:800;font-size:1.05rem;margin:6px 0 10px}
+  .shorts-grid-2x2{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:16px}
+  .short-tile{position:relative;aspect-ratio:9/15;background:#111;border-radius:12px;overflow:hidden;cursor:pointer}
+  .short-tile video{width:100%;height:100%;object-fit:cover;display:block}
+  .short-overlay{position:absolute;inset:auto 0 0 0;padding:24px 8px 8px;background:linear-gradient(transparent,rgba(0,0,0,0.85));color:#fff;font-size:12.5px;font-weight:600}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
+  .v-card{cursor:pointer;display:flex;flex-direction:column;gap:8px}
+  .thumb{position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+  .thumb video{width:100%;height:100%;object-fit:cover;display:block}
+  .badge-timer{position:absolute;bottom:6px;right:6px;background:rgba(0,0,0,0.82);color:#fff;padding:3px 7px;border-radius:5px;font-size:11px;font-weight:600}
+  .badge-earn{position:absolute;top:6px;left:6px;background:var(--green);color:#fff;padding:2px 7px;border-radius:5px;font-size:11px;font-weight:700}
+  .v-meta{display:flex;gap:10px;align-items:flex-start}
+  .avatar{width:36px;height:36px;border-radius:50%;background:var(--red);color:#fff;display:grid;place-items:center;font-weight:700;flex-shrink:0}
+  .v-title{font-size:14.5px;font-weight:600;line-height:1.35;margin-bottom:2px}
+  .v-sub{font-size:12px;color:var(--muted)}
+
+  .more-list{background:var(--card);border-radius:12px;overflow:hidden;border:1px solid var(--border)}
+  .more-item{width:100%;background:none;border:none;border-bottom:1px solid var(--border);padding:15px 14px;display:flex;align-items:center;gap:14px;font-size:15px;font-weight:500;text-align:left}
+  .more-item:last-child{border-bottom:none}
+  .more-icon{font-size:20px;width:28px;text-align:center}
+
+  .watch-player{width:100%;aspect-ratio:16/9;max-height:480px;background:#000;border-radius:12px;overflow:hidden}
+  .watch-player video{width:100%;height:100%;display:block}
+  .pill-btn{background:var(--surface);border:1px solid var(--border);border-radius:18px;padding:7px 12px;font-size:12.5px;font-weight:600}
+  .btn-primary{background:var(--blue);color:#fff;border:none;border-radius:8px;padding:9px 15px;font-weight:700}
+  .btn-primary:disabled{opacity:0.6;cursor:not-allowed}
+  .btn-success{background:var(--green);color:#fff;border:none;border-radius:8px;padding:8px 13px;font-size:12.5px;font-weight:700}
+  .btn-danger{background:#dc2626;color:#fff;border:none;border-radius:8px;padding:7px 11px;font-size:12px;font-weight:600}
+  .btn-sub{background:var(--text);color:var(--bg);border:none;border-radius:18px;padding:7px 14px;font-weight:700;font-size:13px}
+  .btn-sub.active{background:var(--surface);color:var(--text);border:1px solid var(--border)}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;margin:10px 0}
+  .muted{color:var(--muted);font-size:12.5px;line-height:1.5}
+  .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  label.lbl{display:block;font-size:12px;color:var(--muted);margin-top:6px}
+  input.field,select.field{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin:4px 0 8px;font-size:14px;outline:none}
+
+  .green-strip-card{background:linear-gradient(135deg,#064e28,#0d6837);color:#fff;border:1.5px solid var(--green-bright);border-radius:14px;padding:16px;margin:10px 0}
+  .green-amount{font-size:1.5rem;font-weight:800;color:#86efac}
+  .green-bar-bg{width:100%;height:16px;background:rgba(0,0,0,0.4);border-radius:999px;overflow:hidden;margin:10px 0 6px}
+  .green-bar-fill{height:100%;width:0%;background:linear-gradient(90deg,#22c55e,#86efac);transition:width .35s}
+  .limit-pills{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+  .limit-pill{background:rgba(0,0,0,0.35);border:1px solid #86efac;color:#fff;border-radius:8px;padding:7px 12px;font-size:12.5px;font-weight:700}
+  .limit-pill.active{background:#4ade80;color:#052e16}
+
+  .sponsor-bar{background:#e0f2fe;color:#0c4a6e;border:1px solid #7dd3fc;border-radius:10px;padding:10px 12px;margin:8px 0;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
+  .alt-ad-bar{background:#fef3c7;color:#78350f;border:1px solid #f59e0b;border-radius:10px;padding:10px 12px;margin:8px 0;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
+  .cloud-note{background:#fef3c7;color:#78350f;border:1px solid #f59e0b;border-radius:10px;padding:8px 12px;margin-bottom:8px;font-size:12px;display:none}
+  .admin-row{border-top:1px solid var(--border);padding:10px 0;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
+  .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;margin:10px 0}
+  .stat-box{background:var(--surface);padding:11px;border-radius:10px;text-align:center}
+  .stat-box strong{display:block;font-size:17px;color:var(--blue);margin-bottom:3px}
+  .country-pill{display:inline-block;background:var(--surface);border:1px solid var(--border);padding:4px 10px;border-radius:999px;font-size:12px;margin:3px}
+  .table-wrap{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:12px;min-width:620px}
+  th,td{padding:8px 5px;border-bottom:1px solid var(--border);text-align:left}
+
+  nav{position:fixed;bottom:0;left:0;right:0;background:var(--bg);border-top:1px solid var(--border);display:flex;justify-content:space-around;align-items:center;padding:8px 4px;z-index:30}
+  nav button{background:none;border:none;color:var(--muted);display:grid;place-items:center;font-size:11px;gap:2px}
+  nav button.active{color:var(--text);font-weight:700}
+  .nav-ico{font-size:21px}
+  .nav-plus{width:34px;height:34px;border-radius:50%;border:1.8px solid var(--text);display:grid;place-items:center;font-size:22px;line-height:1}
+  .nav-avatar{width:28px;height:28px;border-radius:50%;background:#65a30d;color:#fff;display:grid;place-items:center;font-weight:800;font-size:13px}
+
+  .modal-bg{position:fixed;inset:0;background:rgba(0,0,0,0.75);display:none;align-items:center;justify-content:center;z-index:100;padding:16px}
+  .modal-box{background:var(--card);border:1px solid var(--border);border-radius:14px;max-width:360px;width:100%;padding:18px}
+  #gameCanvas{width:100%;max-width:340px;height:260px;background:#0f172a;border-radius:12px;display:block;margin:10px auto;touch-action:none}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo" onclick="onLogoTap()">
+    <div class="play-icon">▶</div>
+    <span>SINDO <span style="color:var(--red)">Tube</span></span>
+  </div>
+  <div class="head-icons">
+    <button class="icon-btn" onclick="loadCloudData()" title="Refresh">🔄</button>
+    <button class="icon-btn" onclick="toggleDark()" title="Theme">🌓</button>
+    <button class="icon-btn" onclick="openNotifs()">🔔<span class="notif-badge" id="notifDot">0</span></button>
+    <button class="icon-btn" onclick="toggleSearch()">🔍</button>
+  </div>
+</header>
+
+<div class="search-drawer" id="searchDrawer">
+  <input id="searchInput" placeholder="Search Hollywood, Bollywood, South, Songs..." oninput="renderHome()">
+  <button class="pill-btn" onclick="toggleSearch()">✕</button>
+</div>
+
+<div class="top-tabs">
+  <button class="top-tab active" onclick="setTopTab('home',this)">Home</button>
+  <button class="top-tab" onclick="setTopTab('subs',this)">Subs</button>
+  <button class="top-tab" onclick="setTopTab('music',this)">Music</button>
+  <button class="top-tab" onclick="setTopTab('live',this)">Live</button>
+  <button class="top-tab" onclick="setTopTab('more',this)">More</button>
+</div>
+
+<main>
+  <!-- HOME -->
+  <section id="home" class="page active">
+    <div id="cloudStatusNote" class="cloud-note"></div>
+    <div class="card" style="background:linear-gradient(135deg,#064e28,#0c4a6e);color:#fff;border:none;padding:10px 14px">
+      <div style="font-size:13px"><strong>⚡ Instant Publish • Zero Wait:</strong> Watch free app movies &amp; upload your own videos freely! Earn <strong>50/50</strong> from Video #1 via Multi-Ad Networks.</div>
+    </div>
+    <div class="chips" id="homeCatChips">
+      <button class="chip active" onclick="setHomeCat('All',this)">All</button>
+      <button class="chip" onclick="setHomeCat('Hollywood',this)">Hollywood</button>
+      <button class="chip" onclick="setHomeCat('Bollywood',this)">Bollywood</button>
+      <button class="chip" onclick="setHomeCat('South',this)">South / Madrasi</button>
+      <button class="chip" onclick="setHomeCat('Music',this)">Songs / Music</button>
+      <button class="chip" onclick="setHomeCat('Cartoon',this)">3D &amp; Cartoon</button>
+      <button class="chip" onclick="setHomeCat('Gaming',this)">Gaming</button>
+    </div>
+    <div id="shortsShelfWrap">
+      <div class="shelf-head"><span style="color:var(--red)">⚡</span> Shorts</div>
+      <div class="shorts-grid-2x2" id="homeShorts2x2"></div>
+    </div>
+    <div class="shelf-head">🎬 Free App Movies &amp; All Videos</div>
+    <div class="grid" id="videoGrid"></div>
+  </section>
+
+  <!-- SUBS -->
+  <section id="subs" class="page">
+    <h3 style="margin-bottom:10px">🔔 Subscribed Channels</h3>
+    <div id="subsChips" style="margin-bottom:12px"></div>
+    <div class="grid" id="subsGrid"></div>
+  </section>
+
+  <!-- MUSIC -->
+  <section id="music" class="page">
+    <h3 style="margin-bottom:10px">🎵 Music &amp; Songs</h3>
+    <div class="grid" id="musicGrid"></div>
+  </section>
+
+  <!-- LIVE -->
+  <section id="live" class="page">
+    <div class="card"><h3>📡 Live Clips</h3><p class="muted">Live-tagged videos appear below.</p></div>
+    <div class="grid" id="liveGrid"></div>
+  </section>
+
+  <!-- MORE -->
+  <section id="more" class="page">
+    <div class="more-list">
+      <button class="more-item" onclick="openCharts()"><span class="more-icon">📈</span><span>Charts (Top Trending &amp; 50/50)</span></button>
+      <button class="more-item" onclick="openCategoryPage('Gaming','🎮 Gaming')"><span class="more-icon">🎮</span><span>Gaming</span></button>
+      <button class="more-item" onclick="goPage('playables')"><span class="more-icon">🕹️</span><span>Playables (Free Mini-Game)</span></button>
+      <button class="more-item" onclick="goPage('library')"><span class="more-icon">⭐</span><span>Memberships &amp; Library</span></button>
+      <button class="more-item" onclick="goPage('advertise')"><span class="more-icon">📢</span><span>Advertise on SINDO (1-Month Deposit)</span></button>
+      <button class="more-item" onclick="setTopTab('music')"><span class="more-icon" style="color:var(--red)">🎵</span><span>SINDO Music</span></button>
+      <button class="more-item" onclick="openCategoryPage('Kids','🎈 SINDO Kids')"><span class="more-icon" style="color:var(--red)">📺</span><span>SINDO Kids</span></button>
+    </div>
+  </section>
+
+  <!-- CATEGORY / CHARTS -->
+  <section id="catView" class="page">
+    <button class="pill-btn" onclick="setTopTab('more')" style="margin-bottom:10px">← Back</button>
+    <h2 id="catViewTitle" style="margin-bottom:12px">Category</h2>
+    <div class="grid" id="catViewGrid"></div>
+  </section>
+
+  <!-- PLAYABLES -->
+  <section id="playables" class="page">
+    <button class="pill-btn" onclick="setTopTab('more')" style="margin-bottom:10px">← Back</button>
+    <div class="card" style="text-align:center">
+      <h3>🕹️ SINDO Playables — Catch the Stars</h3>
+      <p class="muted">Slide finger/mouse! Score: <strong id="gameScore">0</strong></p>
+      <canvas id="gameCanvas" width="340" height="260"></canvas>
+      <button class="btn-primary" onclick="startMiniGame()">▶ Start Game</button>
+    </div>
+  </section>
+
+  <!-- SHORTS -->
+  <section id="shorts" class="page">
+    <h2 style="text-align:center;margin-bottom:12px">⚡ SINDO Shorts</h2>
+    <div id="shortsVerticalList" style="max-width:400px;margin:0 auto;display:flex;flex-direction:column;gap:14px"></div>
+  </section>
+
+  <!-- WATCH -->
+  <section id="watch" class="page">
+    <button class="pill-btn" onclick="goPage('home')" style="margin-bottom:10px">← Back</button>
+    <div class="watch-player"><video id="watchVideoEl" controls playsinline></video></div>
+    <div class="row" style="margin:8px 0">
+      <span class="muted">Speed:</span>
+      <button class="pill-btn" onclick="setSpeed(0.5)">0.5x</button>
+      <button class="pill-btn" onclick="setSpeed(1)">1x</button>
+      <button class="pill-btn" onclick="setSpeed(1.5)">1.5x</button>
+      <button class="pill-btn" onclick="setSpeed(2)">2x</button>
+    </div>
+    <div id="watchAdSlot"></div>
+    <div id="watchAltNetSlot"></div>
+    <h2 id="watchTitle" style="margin-top:6px">Video Title</h2>
+    <div class="row" style="justify-content:space-between;margin:10px 0">
+      <div class="v-meta">
+        <div class="avatar" id="watchAvatar">C</div>
+        <div><div id="watchChannel" style="font-weight:700">Creator</div><div class="muted" id="watchStats">0 views</div></div>
+      </div>
+      <div class="row">
+        <button class="btn-sub" id="subBtn" onclick="toggleSubscribe()">Subscribe</button>
+        <button class="pill-btn" onclick="likeCurrentVideo()">👍 <span id="watchLikes">0</span></button>
+        <button class="pill-btn" onclick="dislikeCurrentVideo()">👎 <span id="watchDislikes">0</span></button>
+        <button class="pill-btn" id="saveLaterBtn" onclick="toggleWatchLater()">🕒 Save</button>
+        <button class="pill-btn" onclick="shareCurrentVideo()">↗️ Share</button>
+        <button class="btn-success" onclick="tipCreator()">💝 Support</button>
+        <button class="pill-btn" onclick="simulateAdImpression()">💰 Ad (+50/50)</button>
+        <button class="btn-danger" onclick="reportCurrentVideo()">🚩 Report</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Comments</h3>
+      <div class="row"><input id="commentInput" class="field" placeholder="Add a comment..." style="flex:1"><button class="btn-primary" onclick="postComment()">Send</button></div>
+      <div id="commentsList"></div>
+    </div>
+  </section>
+
+  <!-- LIBRARY -->
+  <section id="library" class="page">
+    <div class="card"><h3>🕒 Watch Later</h3><div class="grid" id="savedGrid"></div></div>
+    <div class="card"><h3>📜 Watch History</h3><div class="grid" id="historyGrid"></div></div>
+  </section>
+
+  <!-- NOTIFICATIONS -->
+  <section id="notifs" class="page">
+    <div class="card"><div class="row" style="justify-content:space-between"><h3>🔔 Notifications</h3><button class="pill-btn" onclick="clearNotifs()">Clear</button></div><div id="notifsList"></div></div>
+  </section>
+
+  <!-- UPLOAD (INSTANT LIVE — CLOUD ENABLED) -->
+  <section id="upload" class="page">
+    <div class="card">
+      <h2>Upload Video / Movie / Song (Instant Live!)</h2>
+      <p class="muted">Publishes globally with zero approval delay. Max 50 MB file upload on free cloud (or paste any direct MP4 URL below). User videos earning $0 after 7 days auto-delete.</p>
+      <input id="upCreator" class="field" placeholder="Your Channel Name">
+      <select id="upCountry" class="field">
+        <option value="Pakistan">Pakistan</option><option value="UAE">UAE</option><option value="Saudi Arabia">Saudi Arabia</option>
+        <option value="UK">UK</option><option value="USA">USA</option><option value="India">India</option><option value="Other">Other</option>
+      </select>
+      <select id="upFormat" class="field">
+        <option value="regular">Regular Video / Movie (16:9)</option>
+        <option value="short">⚡ Short (9:16 Vertical)</option>
+      </select>
+      <select id="upCategory" class="field">
+        <option value="Hollywood">Hollywood Movie</option>
+        <option value="Bollywood">Bollywood Movie</option>
+        <option value="South">South Indian / Madrasi Movie</option>
+        <option value="Music">Music / Songs</option>
+        <option value="Cartoon">3D / Cartoon / Kids</option>
+        <option value="Gaming">Gaming</option>
+        <option value="Live">Live Clip</option>
+        <option value="Education">Education / Kids</option>
+      </select>
+      <input id="upTitle" class="field" placeholder="Movie / Song / Video Title">
+      <label class="lbl">Choose Video File (up to 50 MB):</label>
+      <input id="upFile" type="file" accept="video/*" class="field">
+      <label class="lbl">OR Paste Direct Video Link (.mp4 URL, optional for large movies):</label>
+      <input id="upDirectUrl" class="field" placeholder="https://example.com/movie.mp4">
+      <button class="btn-primary" id="upBtn" onclick="uploadUserVideo()">🚀 Publish Now (Instant Live)</button>
+      <p id="upStatus" class="muted" style="margin-top:8px"></p>
+    </div>
+  </section>
+
+  <!-- PROFILE -->
+  <section id="profile" class="page">
+    <div class="green-strip-card">
+      <div class="row" style="justify-content:space-between">
+        <div>
+          <div style="font-size:12px;color:#bbf7d0;font-weight:700">💚 CREATOR EARNINGS</div>
+          <div class="green-amount" id="greenPkrText">Rs. 0</div>
+          <div style="font-size:12px;color:#d1fae5" id="greenUsdText">($0.00 USD)</div>
+        </div>
+        <div style="text-align:right;font-size:12px;color:#bbf7d0">
+          <div>Videos: <strong id="stVideos">0</strong></div>
+          <div>Withdrawn: <strong id="stWithdrawn">Rs. 0</strong></div>
+        </div>
+      </div>
+      <div class="green-bar-bg"><div class="green-bar-fill" id="greenBarFill"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:11.5px;color:#bbf7d0;font-weight:600">
+        <span>Rs. 0</span><span>🎯 Min: Rs. 5,000</span><span>🏆 Goal: Rs. 10,000</span>
+      </div>
+      <div class="limit-pills">
+        <button class="limit-pill active" id="lim5k" onclick="setWithdrawLimit(5000)">Withdraw Rs. 5,000</button>
+        <button class="limit-pill" id="lim10k" onclick="setWithdrawLimit(10000)">Withdraw Rs. 10,000</button>
+      </div>
+      <input id="wdCustomPkr" type="number" class="field" value="5000" min="5000" style="background:rgba(0,0,0,0.35);color:#fff;border-color:#4ade80">
+    </div>
+
+    <div class="card">
+      <h3>Withdraw Account (Pakistan &amp; Global Banks)</h3>
+      <input id="profName" class="field" placeholder="Your Full Name">
+      <select id="profCountry" class="field" onchange="toggleCountryMethods()">
+        <option value="Pakistan">Pakistan (JazzCash / Easypaisa / Bank)</option>
+        <option value="UAE">UAE</option><option value="Saudi Arabia">Saudi Arabia</option>
+        <option value="UK">UK</option><option value="USA">USA</option><option value="India">India</option><option value="Other">Other Country</option>
+      </select>
+      <select id="profMethod" class="field" onchange="toggleIntlFields()">
+        <option value="JazzCash">JazzCash</option><option value="Easypaisa">Easypaisa</option>
+        <option value="Pakistan Bank">Local Bank (PK)</option><option value="International Bank">International Bank</option>
+      </select>
+      <div id="intlFields" style="display:none">
+        <input id="profBankName" class="field" placeholder="Bank Name &amp; Country">
+        <input id="profSwift" class="field" placeholder="SWIFT / BIC Code">
+      </div>
+      <input id="profAccTitle" class="field" placeholder="Account Holder Title">
+      <input id="profAccNumber" class="field" placeholder="Mobile Number or IBAN">
+      <div class="row">
+        <button class="btn-primary" onclick="saveUserProfile()">Save Account</button>
+        <button class="btn-success" onclick="requestCreatorWithdrawal()">💸 Withdraw (Min Rs. 5,000)</button>
+      </div>
+      <p id="profStatus" class="muted" style="margin-top:8px"></p>
+    </div>
+    <div class="card"><h3>My Videos</h3><div id="studioList"></div></div>
+  </section>
+
+  <!-- ADVERTISE -->
+  <section id="advertise" class="page">
+    <div class="card">
+      <h2>Company Ad Form (1-Month Deposit First)</h2>
+      <div class="card" id="adOwnerAccountsBox" style="background:var(--surface)"></div>
+      <input id="adCompany" class="field" placeholder="Company Name">
+      <input id="adTitle" class="field" placeholder="Ad Headline">
+      <input id="adUrl" class="field" placeholder="Website (https://...)">
+      <select id="adMethod" class="field"><option value="Easypaisa">Owner Easypaisa</option><option value="JazzCash">Owner JazzCash</option><option value="Meezan Bank">Owner Meezan Bank</option></select>
+      <input id="adBudget" type="number" step="0.01" class="field" placeholder="1-Month Deposit (USD, min $5)">
+      <input id="adTxId" class="field" placeholder="Transaction ID">
+      <button class="btn-primary" onclick="submitCompanyAd()">Submit 1-Month Deposit &amp; Ad</button>
+      <p id="adStatus" class="muted" style="margin-top:8px"></p>
+    </div>
+  </section>
+
+  <!-- HIDDEN OWNER CONTROL ROOM -->
+  <section id="owner" class="page">
+    <div class="card">
+      <div class="row" style="justify-content:space-between"><h2>🛡️ Owner Control Room</h2><button class="pill-btn" onclick="goPage('home')">Exit</button></div>
+      <div class="row" style="justify-content:space-between;margin:8px 0">
+        <span class="muted">Instant Upload Active (No waiting delay)</span>
+        <button class="btn-danger" onclick="purgeExpiredZeroVideos(true)">🧹 7-Day Cleanup</button>
+      </div>
+      <label class="lbl">Monthly Server Cost (USD) — Profit/Loss:</label>
+      <input id="ownCostInput" type="number" step="0.01" class="field" oninput="saveOwnerCost()">
+      <div class="stat-grid">
+        <div class="stat-box"><strong id="ownUsersCount">0</strong>Users</div>
+        <div class="stat-box"><strong id="ownGross">$0.00</strong>Gross</div>
+        <div class="stat-box"><strong id="ownShare">$0.00</strong>Owner</div>
+        <div class="stat-box"><strong id="ownNetStatus">$0.00</strong>Profit/Loss</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>🌐 Alternative Ad Networks (Other Than Google!)</h3>
+      <p class="muted">If Google doesn't show ads on movies/songs, run Adsterra, Monetag, HilltopAds, Unity Ads, AppLovin, or Direct Smartlinks here!</p>
+      <label class="lbl">Web Ad Network (No Google Needed)</label>
+      <select id="altNetProvider" class="field">
+        <option value="None">Disabled</option>
+        <option value="Adsterra">Adsterra (Direct Link / Banner / VAST)</option>
+        <option value="Monetag">Monetag / PropellerAds</option>
+        <option value="HilltopAds">HilltopAds / ExoClick</option>
+        <option value="CustomVAST">Custom Sponsor / VAST Network</option>
+      </select>
+      <input id="altNetLink" class="field" placeholder="Adsterra / Monetag Direct Link URL (https://...)">
+      <div class="row">
+        <input id="altNetTitle" class="field" style="flex:1" placeholder="Ad Banner Text (e.g. Watch &amp; Win / Sponsor)">
+        <input id="altNetZone" class="field" style="flex:1" placeholder="Zone ID / VAST Tag ID">
+      </div>
+      <label class="lbl">Mobile APK Ad Networks (Instead of Google AdMob)</label>
+      <div class="row">
+        <input id="apkUnityId" class="field" style="flex:1" placeholder="Unity Ads Game ID">
+        <input id="apkApplovinId" class="field" style="flex:1" placeholder="AppLovin MAX SDK Key">
+      </div>
+      <input id="apkIronId" class="field" placeholder="ironSource / AdMob Optional Key">
+      <button class="btn-primary" onclick="saveAltAds()">Save Alternative Ad Networks</button>
+    </div>
+
+    <div class="card"><h3>🌍 Country List &amp; Users</h3><div id="countryBreakdown"></div><div id="ownerUsersList"></div></div>
+    <div class="card"><h3>📥 Reports &amp; DMCA Takedown Inbox</h3><div id="ownerInboxList"></div></div>
+    <div class="card"><h3>📊 Per-Video Accounting</h3><div class="table-wrap"><table><thead><tr><th>Video &amp; Date</th><th>Creator</th><th>Views</th><th>Likes</th><th>Dislikes</th><th>Comments</th><th>Ads</th><th>Gross</th><th>Creator</th><th>Owner</th></tr></thead><tbody id="ownerVideoLedger"></tbody></table></div></div>
+    <div class="card">
+      <h3>🏦 Owner Accounts (Easypaisa, JazzCash, Meezan)</h3>
+      <div class="row"><input id="ownEpTitle" class="field" style="flex:1" placeholder="Easypaisa Title"><input id="ownEpNum" class="field" style="flex:1" placeholder="Easypaisa Number"></div>
+      <div class="row"><input id="ownJcTitle" class="field" style="flex:1" placeholder="JazzCash Title"><input id="ownJcNum" class="field" style="flex:1" placeholder="JazzCash Number"></div>
+      <input id="ownMbTitle" class="field" placeholder="Meezan Title">
+      <div class="row"><input id="ownMbNum" class="field" style="flex:1" placeholder="Account Number"><input id="ownMbIban" class="field" style="flex:1" placeholder="IBAN"></div>
+      <button class="btn-primary" onclick="saveOwnerAccounts()">Save Accounts</button>
+    </div>
+    <div class="card"><h3>📢 1-Month Company Deposits &amp; 💸 Payouts</h3><div id="ownerAdsQueue"></div><div id="ownerPayoutsQueue" style="margin-top:12px"></div></div>
+  </section>
+</main>
+
+<!-- SECRET OWNER PIN MODAL -->
+<div class="modal-bg" id="pinModal">
+  <div class="modal-box">
+    <h3 id="pinModalTitle">🔒 Owner Access</h3>
+    <p class="muted" id="pinModalDesc">Enter PIN</p>
+    <input id="pinInput" type="password" class="field" placeholder="PIN">
+    <div class="row" style="justify-content:flex-end;margin-top:8px">
+      <button class="pill-btn" onclick="closePinModal()">Cancel</button>
+      <button class="btn-primary" onclick="verifyOwnerPin()">Unlock</button>
+    </div>
+  </div>
+</div>
+
+<nav>
+  <button class="active" onclick="setTopTab('home',null,this)"><span class="nav-ico">🏠</span><span>Home</span></button>
+  <button onclick="goPage('shorts',this)"><span class="nav-ico">⚡</span><span>Shorts</span></button>
+  <button onclick="goPage('upload',this)"><span class="nav-plus">+</span></button>
+  <button onclick="goPage('library',this)"><span class="nav-ico">📚</span><span>Library</span></button>
+  <button onclick="goPage('profile',this)"><span class="nav-avatar" id="navAvatar">M</span><span>You</span></button>
+</nav>
+
+<script>
+const SUPABASE_URL = "https://wckavagqfujquspaatjr.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_Yg0PWPzW8XoMPT_Lrvp2Pw_CygetIU8";
+
+const hasCloud = SUPABASE_URL.startsWith("https://") && SUPABASE_ANON_KEY.length > 20 && !!window.supabase;
+const sb = hasCloud ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+
+const APP_FREE_MOVIES = [
+  { id: "app_m1", creator: "SINDO Tube Official", country: "Global", title: "Tears of Steel — Sci-Fi Action Movie (Free)", category: "Hollywood", isShort: false, isStarter: true, videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/TearsOfSteel.mp4", storagePath: "", views: 0, likes: 0, dislikes: 0, adCount: 0, grossEarned: 0, tipEarned: 0, comments: [], status: "live", createdAt: 1765000000000 },
+  { id: "app_m2", creator: "SINDO Tube Official", country: "Global", title: "Sintel — Fantasy Dragon Movie (Free)", category: "Cartoon", isShort: false, isStarter: true, videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/Sintel.mp4", storagePath: "", views: 0, likes: 0, dislikes: 0, adCount: 0, grossEarned: 0, tipEarned: 0, comments: [], status: "live", createdAt: 1765000000000 },
+  { id: "app_m3", creator: "SINDO Tube Official", country: "Global", title: "Big Buck Bunny — 3D Comedy Movie (Free)", category: "Cartoon", isShort: false, isStarter: true, videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4", storagePath: "", views: 0, likes: 0, dislikes: 0, adCount: 0, grossEarned: 0, tipEarned: 0, comments: [], status: "live", createdAt: 1765000000000 },
+  { id: "app_m4", creator: "SINDO Tube Official", country: "Global", title: "Elephant's Dream — 3D Sci-Fi Film (Free)", category: "Hollywood", isShort: false, isStarter: true, videoUrl: "https://commondatastorage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4", storagePath: "", views: 0, likes: 0, dislikes: 0, adCount: 0, grossEarned: 0, tipEarned: 0, comments: [], status: "live", createdAt: 1765000000000 }
+];
+
+const SEVEN_DAYS_MS = 7 * 86400000, PKR_RATE = 280;
+let currentWatchId = null, homeCat = "All", logoTapCount = 0, logoTapTimer = null;
+
+let videos = JSON.parse(localStorage.getItem("st7_videos") || "[]");
+let users = JSON.parse(localStorage.getItem("st7_users") || "[]");
+let inboxItems = JSON.parse(localStorage.getItem("st7_inbox") || "[]");
+let adCampaigns = JSON.parse(localStorage.getItem("st7_ads") || "[]");
+let bannedCompanies = JSON.parse(localStorage.getItem("st7_banned_co") || "[]");
+let payouts = JSON.parse(localStorage.getItem("st7_payouts") || "[]");
+let subs = JSON.parse(localStorage.getItem("st7_subs") || "[]");
+let savedIds = JSON.parse(localStorage.getItem("st7_saved") || "[]");
+let historyIds = JSON.parse(localStorage.getItem("st7_history") || "[]");
+let notifs = JSON.parse(localStorage.getItem("st7_notifs") || "[]");
+let userProfile = JSON.parse(localStorage.getItem("st7_profile") || '{"name":"Creator","country":"Pakistan","method":"JazzCash","bankName":"","swift":"","accTitle":"","accNumber":""}');
+let ownerAccounts = JSON.parse(localStorage.getItem("st7_own_acc") || '{"epTitle":"Owner Easypaisa","epNum":"Not set","jcTitle":"Owner JazzCash","jcNum":"Not set","mbTitle":"Owner Meezan Bank","mbNum":"—","mbIban":"—"}');
+let altAds = JSON.parse(localStorage.getItem("st7_alt_ads") || '{"provider":"None","link":"","title":"Sponsored Partner Ad","zone":"","unity":"","applovin":"","iron":""}');
+let ownerServerCost = Number(localStorage.getItem("st7_cost") || "0");
+let ownerPin = localStorage.getItem("st7_owner_pin") || "";
+
+function ensureStarterMovies() {
+  APP_FREE_MOVIES.forEach(m => {
+    if (!videos.some(v => v.id === m.id)) videos.push({ ...m });
+  });
+}
+
+function saveAll() {
+  const cleanV = videos.map(v => ({ ...v, videoUrl: (v.videoUrl || "").startsWith("blob:") ? "" : v.videoUrl }));
+  localStorage.setItem("st7_videos", JSON.stringify(cleanV));
+  localStorage.setItem("st7_users", JSON.stringify(users));
+  localStorage.setItem("st7_inbox", JSON.stringify(inboxItems));
+  localStorage.setItem("st7_ads", JSON.stringify(adCampaigns));
+  localStorage.setItem("st7_banned_co", JSON.stringify(bannedCompanies));
+  localStorage.setItem("st7_payouts", JSON.stringify(payouts));
+  localStorage.setItem("st7_subs", JSON.stringify(subs));
+  localStorage.setItem("st7_saved", JSON.stringify(savedIds));
+  localStorage.setItem("st7_history", JSON.stringify(historyIds));
+  localStorage.setItem("st7_notifs", JSON.stringify(notifs));
+  localStorage.setItem("st7_profile", JSON.stringify(userProfile));
+  localStorage.setItem("st7_own_acc", JSON.stringify(ownerAccounts));
+  localStorage.setItem("st7_alt_ads", JSON.stringify(altAds));
+}
+
+async function saveVideoCloud(v) {
+  if (!sb || (v.videoUrl || "").startsWith("blob:")) return;
+  await sb.from("st_videos").upsert({ id: v.id, data: v, created_at: v.createdAt });
+}
+async function deleteVideoCloud(v) {
+  if (!sb) return;
+  await sb.from("st_videos").delete().eq("id", v.id);
+  if (v.storagePath) await sb.storage.from("videos").remove([v.storagePath]);
+}
+async function saveUserCloud(u) { if (sb) await sb.from("st_users").upsert({ id: u.id, data: u }); }
+async function saveAdCloud(a) { if (sb) await sb.from("st_ads").upsert({ id: a.id, data: a }); }
+async function savePayoutCloud(p) { if (sb) await sb.from("st_payouts").upsert({ id: p.id, data: p }); }
+async function saveInboxCloud(item) { if (sb) await sb.from("st_inbox").upsert({ id: item.id, data: item }); }
+async function deleteInboxCloud(id) { if (sb) await sb.from("st_inbox").delete().eq("id", id); }
+async function saveSettingsCloud() {
+  if (!sb) return;
+  await sb.from("st_settings").upsert({
+    id: "global",
+    data: { ownerAccounts, altAds, ownerServerCost, bannedCompanies, ownerPin }
+  });
+}
+
+async function loadCloudData() {
+  ensureStarterMovies();
+  const cn = document.getElementById("cloudStatusNote");
+  if (!sb) {
+    cn.textContent = "⚙️ Cloud library loading failed. Running locally.";
+    cn.style.display = "block";
+    purgeExpiredZeroVideos(false); renderAll(); return;
+  }
+  try {
+    const [vRes, uRes, aRes, pRes, iRes, sRes] = await Promise.all([
+      sb.from("st_videos").select("data").order("created_at", { ascending: false }),
+      sb.from("st_users").select("data"),
+      sb.from("st_ads").select("data"),
+      sb.from("st_payouts").select("data"),
+      sb.from("st_inbox").select("data"),
+      sb.from("st_settings").select("data").eq("id", "global").maybeSingle()
+    ]);
+    if (vRes.error) {
+      cn.textContent = "⚠️ Database table check: " + vRes.error.message;
+      cn.style.display = "block";
+    } else {
+      cn.style.display = "none";
+    }
+    if (vRes.data) videos = vRes.data.map(r => r.data);
+    ensureStarterMovies();
+    if (uRes.data) users = uRes.data.map(r => r.data);
+    if (aRes.data) adCampaigns = aRes.data.map(r => r.data);
+    if (pRes.data) payouts = pRes.data.map(r => r.data);
+    if (iRes.data) inboxItems = iRes.data.map(r => r.data);
+    if (sRes.data && sRes.data.data) {
+      const s = sRes.data.data;
+      if (s.ownerAccounts) ownerAccounts = s.ownerAccounts;
+      if (s.altAds) altAds = s.altAds;
+      if (typeof s.ownerServerCost === "number") ownerServerCost = s.ownerServerCost;
+      if (Array.isArray(s.bannedCompanies)) bannedCompanies = s.bannedCompanies;
+      if (s.ownerPin) { ownerPin = s.ownerPin; localStorage.setItem("st7_owner_pin", ownerPin); }
+    }
+    await purgeExpiredZeroVideos(false);
+    saveAll();
+    renderAll();
+
+    if (location.hash.startsWith("#v=")) {
+      const vidId = location.hash.slice(3);
+      if (videos.some(x => x.id === vidId)) openWatch(vidId);
+    }
+  } catch (e) {
+    cn.textContent = "⚠️ Cloud connection error: " + e.message;
+    cn.style.display = "block";
+    ensureStarterMovies();
+    renderAll();
+  }
+}
+
+function toggleDark() { document.body.classList.toggle("dark"); }
+function toggleSearch() { document.getElementById("searchDrawer").classList.toggle("open"); }
+
+function onLogoTap() {
+  logoTapCount++; clearTimeout(logoTapTimer);
+  logoTapTimer = setTimeout(() => { logoTapCount = 0; }, 1800);
+  if (logoTapCount >= 5) {
+    logoTapCount = 0;
+    document.getElementById("pinModalTitle").textContent = ownerPin ? "🔒 Owner PIN" : "🛡️ Set Secret Owner PIN";
+    document.getElementById("pinModalDesc").textContent = ownerPin ? "Enter private Owner PIN." : "Set a PIN (4+ chars) for Owner Control Room.";
+    document.getElementById("pinInput").value = "";
+    document.getElementById("pinModal").style.display = "flex";
+  } else if (logoTapCount === 1) setTopTab("home");
+}
+function closePinModal() { document.getElementById("pinModal").style.display = "none"; }
+async function verifyOwnerPin() {
+  const val = document.getElementById("pinInput").value.trim();
+  if (!ownerPin) {
+    if (val.length < 4) return alert("Min 4 characters.");
+    ownerPin = val; localStorage.setItem("st7_owner_pin", val);
+    await saveSettingsCloud();
+    closePinModal(); goPage("owner");
+  } else if (val === ownerPin) { closePinModal(); goPage("owner"); }
+  else alert("Wrong PIN!");
+}
+
+function addNotif(t) { notifs.unshift({ id: Date.now(), text: t, date: Date.now(), unread: true }); notifs = notifs.slice(0, 40); saveAll(); updateNotifBadge(); }
+function updateNotifBadge() { const c = notifs.filter(n => n.unread).length; const d = document.getElementById("notifDot"); d.textContent = c > 9 ? "9+" : c; d.style.display = c > 0 ? "inline-block" : "none"; }
+function openNotifs() { notifs.forEach(n => n.unread = false); saveAll(); updateNotifBadge(); goPage("notifs"); }
+function clearNotifs() { notifs = []; saveAll(); renderAll(); }
+function fmtDate(ts) { return new Date(ts).toLocaleString([], { year:"numeric", month:"short", day:"numeric", hour:"2-digit", minute:"2-digit" }); }
+function registerOrUpdateUser(name, country) {
+  const i = users.findIndex(u => u.name.toLowerCase() === name.toLowerCase());
+  let u;
+  if (i === -1) { u = { id: "u_" + Date.now(), name, country, joinedAt: Date.now(), banned: false, subsCount: 0 }; users.unshift(u); }
+  else { users[i].country = country; u = users[i]; }
+  saveUserCloud(u);
+}
+async function purgeExpiredZeroVideos(manual = false) {
+  const now = Date.now(), expired = [], kept = [];
+  videos.forEach(v => {
+    if (!v.isStarter && (now - v.createdAt) >= SEVEN_DAYS_MS && Number(v.grossEarned || 0) <= 0 && Number(v.tipEarned || 0) <= 0) expired.push(v);
+    else kept.push(v);
+  });
+  if (expired.length > 0 || manual) {
+    videos = kept;
+    for (const v of expired) await deleteVideoCloud(v);
+    saveAll(); renderAll();
+    if (manual) alert(`Removed ${expired.length} expired zero-earning video(s).`);
+  }
+}
+function timeLeftText(createdAt, total, isStarter) {
+  if (isStarter) return "🎬 Free Movie";
+  if (Number(total || 0) > 0) return "✅ Earning";
+  const rem = SEVEN_DAYS_MS - (Date.now() - createdAt);
+  return rem <= 0 ? "⛔ Expired" : `⏳ ${Math.floor(rem / 86400000)}d left`;
+}
+
+function setTopTab(tabId, topBtn, navBtn) {
+  document.querySelectorAll(".top-tab").forEach(b => b.classList.remove("active"));
+  if (topBtn) topBtn.classList.add("active");
+  else document.querySelector(`.top-tab[onclick*="'${tabId}'"]`)?.classList.add("active");
+  goPage(tabId, navBtn);
+}
+function setHomeCat(cat, btn) {
+  homeCat = cat; document.querySelectorAll("#homeCatChips .chip").forEach(c => c.classList.remove("active"));
+  btn.classList.add("active"); renderHome();
+}
+
+function goPage(id, navBtn) {
+  if (id === "owner" && !ownerPin) return;
+  document.querySelectorAll(".page").forEach(p => p.classList.remove("active"));
+  document.getElementById(id)?.classList.add("active");
+  if (navBtn) { document.querySelectorAll("nav button").forEach(b => b.classList.remove("active")); navBtn.classList.add("active"); }
+  if (id !== "watch") document.getElementById("watchVideoEl").pause();
+  renderAll();
+}
+
+function openCategoryPage(cat, title) {
+  document.getElementById("catViewTitle").textContent = title;
+  const g = document.getElementById("catViewGrid"); g.innerHTML = "";
+  const list = videos.filter(v => v.videoUrl && (cat === "Kids" ? (v.category === "Cartoon" || v.category === "Education") : v.category === cat));
+  if (!list.length) g.innerHTML = `<div class="card"><p class="muted">No videos in ${title} yet.</p></div>`;
+  list.forEach(v => g.appendChild(makeVideoCard(v))); goPage("catView");
+}
+function openCharts() {
+  document.getElementById("catViewTitle").textContent = "📈 Charts — Top Trending & 50/50";
+  const g = document.getElementById("catViewGrid"); g.innerHTML = "";
+  const list = videos.filter(v => v.videoUrl).sort((a, b) => (b.views + b.grossEarned * 10) - (a.views + a.grossEarned * 10));
+  if (!list.length) g.innerHTML = `<div class="card"><p class="muted">No videos yet.</p></div>`;
+  list.forEach(v => g.appendChild(makeVideoCard(v))); goPage("catView");
+}
+
+async function uploadUserVideo() {
+  const creator = document.getElementById("upCreator").value.trim() || userProfile.name || "Creator";
+  const country = document.getElementById("upCountry").value, format = document.getElementById("upFormat").value;
+  const cat = document.getElementById("upCategory").value, title = document.getElementById("upTitle").value.trim();
+  const file = document.getElementById("upFile").files[0];
+  const directUrl = document.getElementById("upDirectUrl").value.trim();
+  const st = document.getElementById("upStatus"), btn = document.getElementById("upBtn");
+
+  const u = users.find(x => x.name.toLowerCase() === creator.toLowerCase());
+  if (u && u.banned) { st.textContent = "⛔ Account banned by Owner."; return; }
+  if (!title || (!file && !directUrl)) { st.textContent = "Enter title and select a video file (or paste direct video URL)."; return; }
+  if (directUrl && !directUrl.startsWith("https://")) { st.textContent = "Direct URL must start with https://"; return; }
+
+  let finalUrl = directUrl, storagePath = "";
+
+  if (file) {
+    if (sb) {
+      if (file.size > 50 * 1024 * 1024) {
+        st.textContent = "⚠️ Free cloud max file size is 50 MB. Please choose a smaller clip or paste a direct https:// video URL.";
+        return;
+      }
+      btn.disabled = true;
+      st.textContent = "⏳ Uploading video to cloud... Please wait.";
+      const ext = (file.name.split(".").pop() || "mp4").replace(/[^a-zA-Z0-9]/g, "");
+      storagePath = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}.${ext}`;
+      const { error } = await sb.storage.from("videos").upload(storagePath, file, { contentType: file.type || "video/mp4" });
+      if (error) {
+        btn.disabled = false;
+        st.textContent = "❌ Upload error: " + error.message;
+        return;
+      }
+      const { data: pub } = sb.storage.from("videos").getPublicUrl(storagePath);
+      finalUrl = pub.publicUrl;
+      btn.disabled = false;
+    } else {
+      finalUrl = URL.createObjectURL(file);
+    }
+  }
+
+  registerOrUpdateUser(creator, country);
+  const v = { id: "v_" + Date.now(), creator, country, title, category: cat, isShort: format === "short", isStarter: false, videoUrl: finalUrl, storagePath, views: 0, likes: 0, dislikes: 0, adCount: 0, grossEarned: 0, tipEarned: 0, comments: [], status: "live", createdAt: Date.now() };
+  videos.unshift(v);
+  await saveVideoCloud(v);
+  addNotif(`Published live: "${title}"`);
+  document.getElementById("upTitle").value = ""; document.getElementById("upFile").value = ""; document.getElementById("upDirectUrl").value = "";
+  st.textContent = "✓ Published live!";
+  saveAll(); goPage("home");
+}
+
+function makeVideoCard(v) {
+  const card = document.createElement("div"); card.className = "v-card"; card.onclick = () => openWatch(v.id);
+  const thumb = document.createElement("div"); thumb.className = "thumb";
+  const vid = document.createElement("video");
+  vid.src = v.videoUrl.includes("#") ? v.videoUrl : v.videoUrl + "#t=2";
+  vid.muted = true; vid.preload = "metadata";
+  const tm = document.createElement("div"); tm.className = "badge-timer"; tm.textContent = timeLeftText(v.createdAt, v.grossEarned + (v.tipEarned || 0), v.isStarter);
+  thumb.append(vid, tm);
+  const usd = v.grossEarned * 0.5 + (v.tipEarned || 0) * 0.8;
+  if (usd > 0) { const eb = document.createElement("div"); eb.className = "badge-earn"; eb.textContent = `Rs.${Math.round(usd * PKR_RATE)}`; thumb.appendChild(eb); }
+  const meta = document.createElement("div"); meta.className = "v-meta";
+  const av = document.createElement("div"); av.className = "avatar"; av.textContent = (v.creator[0] || "C").toUpperCase();
+  const info = document.createElement("div");
+  const t = document.createElement("div"); t.className = "v-title"; t.textContent = v.title;
+  const s = document.createElement("div"); s.className = "v-sub"; s.textContent = `${v.creator} (${v.country}) • ${v.views} views • ${v.category}`;
+  info.append(t, s); meta.append(av, info); card.append(thumb, meta); return card;
+}
+
+function renderHome() {
+  const q = document.getElementById("searchInput").value.trim().toLowerCase();
+  const liveVids = videos.filter(v => v.videoUrl && (homeCat === "All" || v.category === homeCat) && (!q || v.title.toLowerCase().includes(q) || v.creator.toLowerCase().includes(q)));
+
+  const s2 = document.getElementById("homeShorts2x2"); s2.innerHTML = "";
+  const shorts = liveVids.filter(v => v.isShort).slice(0, 4);
+  document.getElementById("shortsShelfWrap").style.display = shorts.length ? "block" : "none";
+  shorts.forEach(v => {
+    const t = document.createElement("div"); t.className = "short-tile"; t.onclick = () => openWatch(v.id);
+    const vid = document.createElement("video"); vid.src = v.videoUrl.includes("#") ? v.videoUrl : v.videoUrl + "#t=1"; vid.muted = true; vid.preload = "metadata";
+    const ov = document.createElement("div"); ov.className = "short-overlay"; ov.textContent = v.title;
+    t.append(vid, ov); s2.appendChild(t);
+  });
+
+  const grid = document.getElementById("videoGrid"); grid.innerHTML = "";
+  if (!liveVids.length) { grid.innerHTML = `<div class="card" style="grid-column:1/-1;text-align:center"><p class="muted">No videos in this category yet. Tap <strong>+</strong> below to upload!</p></div>`; return; }
+  liveVids.forEach(v => grid.appendChild(makeVideoCard(v)));
+}
+
+function openWatch(id) {
+  const v = videos.find(x => x.id === id); if (!v) return;
+  currentWatchId = id; v.views += 1; historyIds = [id, ...historyIds.filter(x => x !== id)].slice(0, 20);
+  saveVideoCloud(v);
+  const p = document.getElementById("watchVideoEl"); p.src = v.videoUrl; p.playbackRate = 1; p.play().catch(() => {});
+  const cu = users.find(u => u.name.toLowerCase() === v.creator.toLowerCase());
+  document.getElementById("watchTitle").textContent = v.title;
+  document.getElementById("watchAvatar").textContent = (v.creator[0] || "C").toUpperCase();
+  document.getElementById("watchChannel").textContent = `${v.creator} (${v.country})`;
+  document.getElementById("watchStats").textContent = `${v.views} views • ${cu ? (cu.subsCount || 0) : 0} subscribers`;
+  document.getElementById("watchLikes").textContent = v.likes; document.getElementById("watchDislikes").textContent = v.dislikes || 0;
+  const isSub = subs.includes(v.creator), sbBtn = document.getElementById("subBtn"); sbBtn.textContent = isSub ? "✓ Subscribed" : "Subscribe"; sbBtn.className = isSub ? "btn-sub active" : "btn-sub";
+  document.getElementById("saveLaterBtn").textContent = savedIds.includes(v.id) ? "✓ Saved" : "🕒 Save";
+
+  const adSlot = document.getElementById("watchAdSlot"); adSlot.innerHTML = "";
+  const activeAds = adCampaigns.filter(a => a.status === "active" && (!a.expiresAt || a.expiresAt > Date.now()) && !bannedCompanies.includes(a.company.toLowerCase()));
+  if (activeAds.length) {
+    const ad = activeAds[Math.floor(Math.random() * activeAds.length)], bar = document.createElement("div"); bar.className = "sponsor-bar";
+    const l = document.createElement("div"); l.innerHTML = `<strong>DIRECT SPONSOR:</strong> `; const sp = document.createElement("span"); sp.textContent = `${ad.company} — ${ad.title}`; l.appendChild(sp);
+    const a = document.createElement("a"); a.href = ad.url; a.target = "_blank"; a.rel = "noopener noreferrer"; a.className = "btn-primary"; a.style.textDecoration = "none"; a.textContent = "Visit →";
+    bar.append(l, a); adSlot.appendChild(bar);
+  }
+
+  const altSlot = document.getElementById("watchAltNetSlot"); altSlot.innerHTML = "";
+  if (altAds.provider !== "None") {
+    const bar = document.createElement("div"); bar.className = "alt-ad-bar";
+    const l = document.createElement("div");
+    l.innerHTML = `<strong>${altAds.provider} AD:</strong> `;
+    const sp = document.createElement("span"); sp.textContent = altAds.title || "Partner Sponsor";
+    l.appendChild(sp); bar.appendChild(l);
+    if (altAds.link && altAds.link.startsWith("https://")) {
+      const a = document.createElement("a"); a.href = altAds.link; a.target = "_blank"; a.rel = "noopener noreferrer";
+      a.className = "btn-primary"; a.style.textDecoration = "none"; a.textContent = "Open Ad →";
+      a.onclick = () => { v.adCount += 1; v.grossEarned = Number((v.grossEarned + 0.25).toFixed(2)); saveAll(); saveVideoCloud(v); };
+      bar.appendChild(a);
+    }
+    altSlot.appendChild(bar);
+  }
+  renderComments(v); saveAll(); goPage("watch");
+}
+
+function setSpeed(r) { document.getElementById("watchVideoEl").playbackRate = r; }
+function likeCurrentVideo() { const v = videos.find(x => x.id === currentWatchId); if (v) { v.likes += 1; document.getElementById("watchLikes").textContent = v.likes; saveAll(); saveVideoCloud(v); } }
+function dislikeCurrentVideo() { const v = videos.find(x => x.id === currentWatchId); if (v) { v.dislikes = (v.dislikes || 0) + 1; document.getElementById("watchDislikes").textContent = v.dislikes; saveAll(); saveVideoCloud(v); } }
+function toggleWatchLater() { if (!currentWatchId) return; savedIds = savedIds.includes(currentWatchId) ? savedIds.filter(x => x !== currentWatchId) : [currentWatchId, ...savedIds]; saveAll(); document.getElementById("saveLaterBtn").textContent = savedIds.includes(currentWatchId) ? "✓ Saved" : "🕒 Save"; }
+function shareCurrentVideo() { const v = videos.find(x => x.id === currentWatchId); if (!v) return; const u = `${location.href.split("#")[0]}#v=${v.id}`; if (navigator.share) navigator.share({ title: v.title, url: u }).catch(() => {}); else { navigator.clipboard?.writeText(u); alert("Link copied:\n" + u); } }
+function tipCreator() { const v = videos.find(x => x.id === currentWatchId); if (!v) return; v.tipEarned = Number(((v.tipEarned || 0) + 1).toFixed(2)); addNotif(`💝 Supported ${v.creator} (Rs.${Math.round(0.8 * PKR_RATE)})!`); saveAll(); saveVideoCloud(v); openWatch(v.id); }
+function simulateAdImpression() {
+  const v = videos.find(x => x.id === currentWatchId); if (!v) return;
+  if (!adCampaigns.some(a => a.status === "active") && altAds.provider === "None") return alert("Activate an Alternative Ad Network or approve a 1-month company ad in Owner Room!");
+  v.adCount += 1; v.grossEarned = Number((v.grossEarned + 0.5).toFixed(2));
+  addNotif(`+Rs.${Math.round(0.25 * PKR_RATE)} earned on "${v.title}"!`); saveAll(); saveVideoCloud(v); openWatch(v.id);
+}
+function toggleSubscribe() {
+  const v = videos.find(x => x.id === currentWatchId); if (!v) return;
+  const u = users.find(x => x.name.toLowerCase() === v.creator.toLowerCase());
+  if (subs.includes(v.creator)) { subs = subs.filter(x => x !== v.creator); if (u) { u.subsCount = Math.max(0, (u.subsCount || 1) - 1); saveUserCloud(u); } }
+  else { subs.push(v.creator); if (u) { u.subsCount = (u.subsCount || 0) + 1; saveUserCloud(u); } addNotif(`Subscribed to ${v.creator}!`); }
+  saveAll(); openWatch(v.id);
+}
+function reportCurrentVideo() {
+  const v = videos.find(x => x.id === currentWatchId); if (!v) return;
+  const r = prompt("Reason (Abuse / DMCA / Copyright):"); if (!r || !r.trim()) return;
+  const item = { id: "inb_" + Date.now(), type: "🚩 REPORT/DMCA", videoId: v.id, title: v.title, creator: v.creator, country: v.country, date: Date.now(), reason: r.trim() };
+  inboxItems.unshift(item);
+  saveInboxCloud(item); saveAll(); alert("Report sent to Owner Inbox.");
+}
+function postComment() { const v = videos.find(x => x.id === currentWatchId), i = document.getElementById("commentInput"), t = i.value.trim(); if (!v || !t) return; v.comments.unshift(t); i.value = ""; renderComments(v); saveAll(); saveVideoCloud(v); }
+function renderComments(v) { const b = document.getElementById("commentsList"); b.innerHTML = ""; if (!v.comments.length) b.innerHTML = `<p class="muted">No comments yet.</p>`; v.comments.forEach(c => { const d = document.createElement("div"); d.className = "admin-row"; d.textContent = "💬 " + c; b.appendChild(d); }); }
+
+function setWithdrawLimit(a) { document.getElementById("wdCustomPkr").value = a; document.getElementById("lim5k").classList.toggle("active", a === 5000); document.getElementById("lim10k").classList.toggle("active", a === 10000); }
+function toggleCountryMethods() { const c = document.getElementById("profCountry").value, m = document.getElementById("profMethod"); m.value = c === "Pakistan" ? (["JazzCash", "Easypaisa", "Pakistan Bank"].includes(m.value) ? m.value : "JazzCash") : "International Bank"; toggleIntlFields(); }
+function toggleIntlFields() { const m = document.getElementById("profMethod").value; document.getElementById("intlFields").style.display = (m === "Pakistan Bank" || m === "International Bank") ? "block" : "none"; }
+function saveUserProfile() {
+  userProfile = { name: document.getElementById("profName").value.trim() || "Creator", country: document.getElementById("profCountry").value, method: document.getElementById("profMethod").value, bankName: document.getElementById("profBankName").value.trim(), swift: document.getElementById("profSwift").value.trim(), accTitle: document.getElementById("profAccTitle").value.trim(), accNumber: document.getElementById("profAccNumber").value.trim() };
+  registerOrUpdateUser(userProfile.name, userProfile.country); saveAll(); renderAll(); document.getElementById("profStatus").textContent = "✓ Saved!";
+}
+function requestCreatorWithdrawal() {
+  saveUserProfile();
+  const cUsd = videos.reduce((s, v) => s + Number(v.grossEarned || 0) * 0.5 + Number(v.tipEarned || 0) * 0.8, 0);
+  const outPkr = payouts.reduce((s, p) => s + Number(p.amountPkr || 0), 0);
+  const availPkr = Math.max(0, Math.round(cUsd * PKR_RATE) - outPkr);
+  const reqPkr = Math.round(Number(document.getElementById("wdCustomPkr").value || 0)), st = document.getElementById("profStatus");
+  if (!userProfile.accTitle || !userProfile.accNumber) return (st.textContent = "Enter Account Title & Number/IBAN.");
+  if (reqPkr < 5000) return (st.textContent = "Minimum limit is Rs. 5,000.");
+  if (reqPkr > availPkr) return (st.textContent = `Insufficient balance (Available: Rs. ${availPkr.toLocaleString()}).`);
+  const p = { id: "wd_" + Date.now(), creator: userProfile.name, country: userProfile.country, method: userProfile.method, accTitle: userProfile.accTitle, accNumber: userProfile.accNumber, amountPkr: reqPkr, status: "pending", date: Date.now() };
+  payouts.unshift(p);
+  savePayoutCloud(p); saveAll(); renderAll(); st.textContent = `✓ Rs. ${reqPkr.toLocaleString()} request sent to Owner!`;
+}
+
+function submitCompanyAd() {
+  const company = document.getElementById("adCompany").value.trim(), title = document.getElementById("adTitle").value.trim();
+  const url = document.getElementById("adUrl").value.trim(), method = document.getElementById("adMethod").value;
+  const budget = Number(document.getElementById("adBudget").value || 0), txId = document.getElementById("adTxId").value.trim(), st = document.getElementById("adStatus");
+  if (!company || !title || !txId || budget < 5 || !url.startsWith("https://")) return (st.textContent = "Blocked: Valid Company, HTTPS URL, min $5 & TxID required.");
+  if (bannedCompanies.includes(company.toLowerCase())) return (st.textContent = "BLOCKED: Company is permanently banned.");
+  const a = { id: "ad_" + Date.now(), company, title, url, method, budget, txId, status: "pending", expiresAt: null };
+  adCampaigns.unshift(a);
+  saveAdCloud(a); saveAll(); renderAll(); st.textContent = "✓ Submitted! Pending Owner verification.";
+  document.getElementById("adCompany").value = ""; document.getElementById("adTitle").value = ""; document.getElementById("adUrl").value = ""; document.getElementById("adBudget").value = ""; document.getElementById("adTxId").value = "";
+}
+
+function saveOwnerCost() { ownerServerCost = Number(document.getElementById("ownCostInput").value || 0); localStorage.setItem("st7_cost", String(ownerServerCost)); saveSettingsCloud(); renderProfitLoss(); }
+function saveAltAds() {
+  altAds = {
+    provider: document.getElementById("altNetProvider").value,
+    link: document.getElementById("altNetLink").value.trim(),
+    title: document.getElementById("altNetTitle").value.trim() || "Sponsored Ad",
+    zone: document.getElementById("altNetZone").value.trim(),
+    unity: document.getElementById("apkUnityId").value.trim(),
+    applovin: document.getElementById("apkApplovinId").value.trim(),
+    iron: document.getElementById("apkIronId").value.trim()
+  };
+  saveAll(); saveSettingsCloud(); alert("✓ Alternative Ad Networks saved!");
+}
+function saveOwnerAccounts() {
+  ownerAccounts = { epTitle: document.getElementById("ownEpTitle").value.trim() || "Owner Easypaisa", epNum: document.getElementById("ownEpNum").value.trim() || "—", jcTitle: document.getElementById("ownJcTitle").value.trim() || "Owner JazzCash", jcNum: document.getElementById("ownJcNum").value.trim() || "—", mbTitle: document.getElementById("ownMbTitle").value.trim() || "Owner Meezan Bank", mbNum: document.getElementById("ownMbNum").value.trim() || "—", mbIban: document.getElementById("ownMbIban").value.trim() || "—" };
+  saveAll(); saveSettingsCloud(); renderAll(); alert("✓ Saved!");
+}
+function renderProfitLoss() {
+  const oUsd = videos.reduce((s, v) => s + Number(v.grossEarned || 0) * 0.5 + Number(v.tipEarned || 0) * 0.2, 0);
+  const net = oUsd - ownerServerCost, e = document.getElementById("ownNetStatus");
+  e.textContent = net >= 0 ? `PROFIT +$${net.toFixed(2)}` : `LOSS -$${Math.abs(net).toFixed(2)}`;
+  e.style.color = net >= 0 ? "#22c55e" : "#ef4444";
+}
+
+let gameLoopId = null;
+function startMiniGame() {
+  cancelAnimationFrame(gameLoopId);
+  const c = document.getElementById("gameCanvas"), x = c.getContext("2d");
+  let px = 140, sx = Math.random() * 300 + 20, sy = 0, score = 0;
+  document.getElementById("gameScore").textContent = "0";
+  c.onpointermove = (ev) => { const r = c.getBoundingClientRect(); px = Math.max(0, Math.min(280, ((ev.clientX - r.left) / r.width) * 340 - 30)); };
+  function step() {
+    x.fillStyle = "#0f172a"; x.fillRect(0, 0, 340, 260); sy += 3.2;
+    if (sy > 230 && sx > px && sx < px + 60) { score += 10; document.getElementById("gameScore").textContent = score; sy = 0; sx = Math.random() * 300 + 20; }
+    else if (sy > 260) { sy = 0; sx = Math.random() * 300 + 20; }
+    x.fillStyle = "#facc15"; x.beginPath(); x.arc(sx, sy, 9, 0, Math.PI * 2); x.fill();
+    x.fillStyle = "#22c55e"; x.fillRect(px, 238, 60, 12);
+    gameLoopId = requestAnimationFrame(step);
+  }
+  gameLoopId = requestAnimationFrame(step);
+}
+
+function renderAll() {
+  renderHome(); updateNotifBadge();
+  document.getElementById("navAvatar").textContent = (userProfile.name[0] || "M").toUpperCase();
+
+  const liveVids = videos.filter(v => v.videoUrl);
+  const sg = document.getElementById("subsGrid"); sg.innerHTML = "";
+  liveVids.filter(v => subs.includes(v.creator)).forEach(v => sg.appendChild(makeVideoCard(v)));
+  if (!sg.children.length) sg.innerHTML = `<div class="card"><p class="muted">Subscribe to creators to see their videos.</p></div>`;
+  const sc = document.getElementById("subsChips"); sc.innerHTML = "";
+  subs.forEach(s => { const b = document.createElement("span"); b.className = "country-pill"; b.textContent = "🔔 " + s; sc.appendChild(b); });
+
+  const mg = document.getElementById("musicGrid"); mg.innerHTML = "";
+  liveVids.filter(v => v.category === "Music").forEach(v => mg.appendChild(makeVideoCard(v)));
+  if (!mg.children.length) mg.innerHTML = `<div class="card"><p class="muted">No Songs/Music yet.</p></div>`;
+
+  const lg = document.getElementById("liveGrid"); lg.innerHTML = "";
+  liveVids.filter(v => v.category === "Live").forEach(v => lg.appendChild(makeVideoCard(v)));
+  if (!lg.children.length) lg.innerHTML = `<div class="card"><p class="muted">No Live clips yet.</p></div>`;
+
+  const svl = document.getElementById("shortsVerticalList"); svl.innerHTML = "";
+  liveVids.filter(v => v.isShort).forEach(v => {
+    const d = document.createElement("div"); d.className = "card";
+    const vid = document.createElement("video"); vid.src = v.videoUrl; vid.controls = true; vid.playsInline = true; vid.style.width = "100%"; vid.style.borderRadius = "10px";
+    d.append(vid, Object.assign(document.createElement("div"), { textContent: `${v.title} — ${v.creator}` })); svl.appendChild(d);
+  });
+  if (!svl.children.length) svl.innerHTML = `<div class="card"><p class="muted">No Shorts uploaded yet.</p></div>`;
+
+  const svg = document.getElementById("savedGrid"); svg.innerHTML = "";
+  savedIds.map(id => videos.find(v => v.id === id)).filter(v => v && v.videoUrl).forEach(v => svg.appendChild(makeVideoCard(v)));
+  if (!svg.children.length) svg.innerHTML = `<p class="muted">No saved videos.</p>`;
+  const hg = document.getElementById("historyGrid"); hg.innerHTML = "";
+  historyIds.map(id => videos.find(v => v.id === id)).filter(v => v && v.videoUrl).forEach(v => hg.appendChild(makeVideoCard(v)));
+  if (!hg.children.length) hg.innerHTML = `<p class="muted">No watch history.</p>`;
+  const nl = document.getElementById("notifsList"); nl.innerHTML = "";
+  if (!notifs.length) nl.innerHTML = `<p class="muted">No notifications.</p>`;
+  notifs.forEach(n => { const r = document.createElement("div"); r.className = "admin-row"; r.textContent = `${n.text} (${fmtDate(n.date)})`; nl.appendChild(r); });
+
+  const totalGross = videos.reduce((s, v) => s + Number(v.grossEarned || 0), 0);
+  const cUsd = videos.reduce((s, v) => s + Number(v.grossEarned || 0) * 0.5 + Number(v.tipEarned || 0) * 0.8, 0);
+  const oUsd = videos.reduce((s, v) => s + Number(v.grossEarned || 0) * 0.5 + Number(v.tipEarned || 0) * 0.2, 0);
+  const outPkr = payouts.reduce((s, p) => s + Number(p.amountPkr || 0), 0);
+  const availPkr = Math.max(0, Math.round(cUsd * PKR_RATE) - outPkr);
+
+  document.getElementById("greenPkrText").textContent = "Rs. " + availPkr.toLocaleString();
+  document.getElementById("greenUsdText").textContent = `($${(availPkr / PKR_RATE).toFixed(2)} USD • 1 USD ≈ Rs. ${PKR_RATE})`;
+  document.getElementById("stVideos").textContent = videos.length;
+  document.getElementById("stWithdrawn").textContent = "Rs. " + outPkr.toLocaleString();
+  document.getElementById("greenBarFill").style.width = Math.min(100, Math.round((availPkr / 10000) * 100)) + "%";
+
+  document.getElementById("profName").value = userProfile.name || ""; document.getElementById("profCountry").value = userProfile.country || "Pakistan";
+  document.getElementById("profMethod").value = userProfile.method || "JazzCash"; document.getElementById("profBankName").value = userProfile.bankName || "";
+  document.getElementById("profSwift").value = userProfile.swift || ""; document.getElementById("profAccTitle").value = userProfile.accTitle || "";
+  document.getElementById("profAccNumber").value = userProfile.accNumber || ""; toggleIntlFields();
+
+  const stl = document.getElementById("studioList"); stl.innerHTML = "";
+  videos.forEach(v => { const r = document.createElement("div"); r.className = "admin-row"; r.textContent = `${v.title} (${v.category}) • ${timeLeftText(v.createdAt, v.grossEarned + (v.tipEarned || 0), v.isStarter)}`; stl.appendChild(r); });
+
+  const abox = document.getElementById("adOwnerAccountsBox");
+  abox.innerHTML = `<strong>Owner 1-Month Deposit Accounts:</strong><br>• Easypaisa: ${ownerAccounts.epTitle} — ${ownerAccounts.epNum}<br>• JazzCash: ${ownerAccounts.jcTitle} — ${ownerAccounts.jcNum}<br>• Meezan: ${ownerAccounts.mbTitle} (${ownerAccounts.mbNum} | ${ownerAccounts.mbIban})`;
+
+  document.getElementById("ownCostInput").value = ownerServerCost;
+  document.getElementById("ownUsersCount").textContent = users.length; document.getElementById("ownGross").textContent = "$" + totalGross.toFixed(2);
+  document.getElementById("ownShare").textContent = "$" + oUsd.toFixed(2); renderProfitLoss();
+
+  document.getElementById("altNetProvider").value = altAds.provider; document.getElementById("altNetLink").value = altAds.link;
+  document.getElementById("altNetTitle").value = altAds.title; document.getElementById("altNetZone").value = altAds.zone;
+  document.getElementById("apkUnityId").value = altAds.unity; document.getElementById("apkApplovinId").value = altAds.applovin; document.getElementById("apkIronId").value = altAds.iron;
+
+  const cMap = {}; users.forEach(u => { const c = u.country || "Other"; cMap[c] = (cMap[c] || 0) + 1; });
+  const cBox = document.getElementById("countryBreakdown"); cBox.innerHTML = "";
+  Object.entries(cMap).forEach(([c, n]) => { const sp = document.createElement("span"); sp.className = "country-pill"; sp.textContent = `${c}: ${n}`; cBox.appendChild(sp); });
+
+  const uBox = document.getElementById("ownerUsersList"); uBox.innerHTML = "";
+  users.forEach(u => {
+    const r = document.createElement("div"); r.className = "admin-row";
+    const t = document.createElement("span"); t.textContent = `👤 ${u.name} (${u.country}) • ${fmtDate(u.joinedAt)} • ${u.banned ? "BANNED" : "ACTIVE"}`;
+    const b = document.createElement("button"); b.className = u.banned ? "btn-success" : "btn-danger"; b.textContent = u.banned ? "Unban" : "Ban";
+    b.onclick = () => { u.banned = !u.banned; saveUserCloud(u); saveAll(); renderAll(); };
+    r.append(t, b); uBox.appendChild(r);
+  });
+
+  const inbBox = document.getElementById("ownerInboxList"); inbBox.innerHTML = "";
+  if (!inboxItems.length) inbBox.innerHTML = `<p class="muted">No reports or DMCA complaints.</p>`;
+  inboxItems.forEach(item => {
+    const r = document.createElement("div"); r.className = "admin-row";
+    const t = document.createElement("span"); t.textContent = `[${item.type}] "${item.title}" by ${item.creator} (${item.country}) • ${fmtDate(item.date)} • ${item.reason}`;
+    const btns = document.createElement("div"); btns.className = "row";
+    const db = document.createElement("button"); db.className = "btn-danger"; db.textContent = "Remove Video";
+    db.onclick = async () => {
+      const target = videos.find(x => x.id === item.videoId);
+      if (target) await deleteVideoCloud(target);
+      await deleteInboxCloud(item.id);
+      videos = videos.filter(x => x.id !== item.videoId);
+      inboxItems = inboxItems.filter(x => x.id !== item.id);
+      saveAll(); renderAll();
+    };
+    const ig = document.createElement("button"); ig.className = "pill-btn"; ig.textContent = "Dismiss";
+    ig.onclick = async () => { await deleteInboxCloud(item.id); inboxItems = inboxItems.filter(x => x.id !== item.id); saveAll(); renderAll(); };
+    btns.append(db, ig); r.append(t, btns); inbBox.appendChild(r);
+  });
+
+  const tb = document.getElementById("ownerVideoLedger"); tb.innerHTML = "";
+  videos.forEach(v => {
+    const cEarn = v.grossEarned * 0.5 + (v.tipEarned || 0) * 0.8, oEarn = v.grossEarned * 0.5 + (v.tipEarned || 0) * 0.2;
+    const tr = document.createElement("tr");
+    [`${v.title} (${fmtDate(v.createdAt)})`, `${v.creator} (${v.country})`, v.views, v.likes, v.dislikes || 0, v.comments.length, v.adCount, `$${(v.grossEarned + (v.tipEarned || 0)).toFixed(2)}`, `$${cEarn.toFixed(2)}`, `$${oEarn.toFixed(2)}`].forEach(val => {
+      const td = document.createElement("td"); td.textContent = val; tr.appendChild(td);
+    }); tb.appendChild(tr);
+  });
+
+  document.getElementById("ownEpTitle").value = ownerAccounts.epTitle; document.getElementById("ownEpNum").value = ownerAccounts.epNum;
+  document.getElementById("ownJcTitle").value = ownerAccounts.jcTitle; document.getElementById("ownJcNum").value = ownerAccounts.jcNum;
+  document.getElementById("ownMbTitle").value = ownerAccounts.mbTitle; document.getElementById("ownMbNum").value = ownerAccounts.mbNum; document.getElementById("ownMbIban").value = ownerAccounts.mbIban;
+
+  const qBox = document.getElementById("ownerAdsQueue"); qBox.innerHTML = "";
+  adCampaigns.forEach(a => {
+    const r = document.createElement("div"); r.className = "admin-row";
+    const t = document.createElement("span"); t.textContent = `${a.company} ($${a.budget} via ${a.method}, Tx: ${a.txId}) [${a.status.toUpperCase()}]`;
+    const btns = document.createElement("div"); btns.className = "row";
+    const app = document.createElement("button"); app.className = "btn-success"; app.textContent = "Approve 30d";
+    app.onclick = () => { a.status = "active"; a.expiresAt = Date.now() + 30 * 86400000; saveAdCloud(a); saveAll(); renderAll(); };
+    const ban = document.createElement("button"); ban.className = "btn-danger"; ban.textContent = "Ban Fake";
+    ban.onclick = () => { a.status = "banned"; if (!bannedCompanies.includes(a.company.toLowerCase())) bannedCompanies.push(a.company.toLowerCase()); saveAdCloud(a); saveSettingsCloud(); saveAll(); renderAll(); };
+    btns.append(app, ban); r.append(t, btns); qBox.appendChild(r);
+  });
+
+  const pBox = document.getElementById("ownerPayoutsQueue"); pBox.innerHTML = "";
+  payouts.forEach(p => {
+    const r = document.createElement("div"); r.className = "admin-row";
+    const t = document.createElement("span"); t.textContent = `${p.creator} (${p.country}) • Rs.${p.amountPkr.toLocaleString()} -> ${p.method} [${p.accTitle} | ${p.accNumber}] (${p.status.toUpperCase()})`;
+    r.appendChild(t);
+    if (p.status === "pending") {
+      const pb = document.createElement("button"); pb.className = "btn-success"; pb.textContent = "Mark Paid";
+      pb.onclick = () => { p.status = "paid"; addNotif(`Payout Rs.${p.amountPkr.toLocaleString()} PAID!`); savePayoutCloud(p); saveAll(); renderAll(); };
+      r.appendChild(pb);
+    } pBox.appendChild(r);
+  });
+}
+
+loadCloudData();
+</script>
+</body>
+</html>
